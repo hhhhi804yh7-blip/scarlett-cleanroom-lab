@@ -1,0 +1,31 @@
+name: Submit GPU Telemetry / Preflight Result
+description: Share your GPU's clean-room preflight card and benchmark data for the Community GPU Comparison Wall
+title: "[GPU Telemetry] <Your GPU Model> (<Driver>)"
+labels: ["telemetry"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Run `python -I tools/port_preflight.py --doctor` (or `python -m scarlett_lab.run_all`) and paste the output below.
+        Zero game files are required.
+  - type: textarea
+    id: preflight_card
+    attributes:
+      label: Output of `python -I tools/port_preflight.py --doctor`
+      placeholder: |
+        ### Port Preflight Diagnostic Card
+        ...
+    validations:
+      required: true
+  - type: input
+    id: table_row
+    attributes:
+      label: Community Table Row (from `--doctor` output)
+      placeholder: "| `RTX 4070` | `...` | `12.0 GiB` | ... |"
+    validations:
+      required: false
+  - type: textarea
+    id: extra_notes
+    attributes:
+      label: Optional notes (`run_all.py` cold vs warm pipeline latency, BIOS ReBAR status, etc.)
+      required: false

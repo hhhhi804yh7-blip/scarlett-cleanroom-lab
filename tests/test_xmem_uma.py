@@ -1,3 +1,4 @@
+import sys
 import unittest
 
 from scarlett_lab.xmem_uma import (
@@ -9,11 +10,13 @@ from scarlett_lab.xmem_uma import (
 
 
 class TestXmemUma(unittest.TestCase):
+    @unittest.skipIf(sys.platform != "win32", "Windows GlobalMemoryStatusEx API")
     def test_system_ram_query(self) -> None:
         st = query_system_ram_status()
         self.assertGreater(st["total_phys_bytes"], 1024**3)
         self.assertGreater(st["avail_phys_bytes"], 0)
 
+    @unittest.skipIf(sys.platform != "win32", "Windows VirtualAlloc2 API")
     def test_windows_virtual_alloc2_placeholders(self) -> None:
         res = benchmark_virtual_uma_placeholders(reserve_mb=64, chunk_kb=256, commit_cycles=64)
         self.assertEqual(res["cycles"], 64)

@@ -1,39 +1,57 @@
 # scarlett-cleanroom-lab
 
-**Clean-Room Xbox Series-to-PC Porting Diagnostics, `RDNA2 -> SPIR-V` Shader Lifter Prototype, Virtual UMA (`xmem`) Benchmark & Live Vulkan 1.4 Telemetry Suite.**
+[![CI](https://github.com/hhhhi804yh7-blip/scarlett-cleanroom-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/hhhhi804yh7-blip/scarlett-cleanroom-lab/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/hhhhi804yh7-blip/scarlett-cleanroom-lab)](https://github.com/hhhhi804yh7-blip/scarlett-cleanroom-lab/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+**Clean-Room Xbox Series-to-PC Porting Diagnostics (`Preflight Doctor`), `RDNA2 -> SPIR-V` Shader Lifter Prototype, Virtual UMA (`xmem`) Benchmark & Live Vulkan 1.4 Telemetry Suite.**
 
 > **Clean-Room & Honest Scope Notice:**  
-> This repository contains **zero copyrighted game files, binaries, assets, shaders, or keys**. It is an independent, clean-room systems/graphics engineering laboratory designed to measure hardware readiness, prototype core compatibility-layer optimizations (`RDNA2 -> Wave32 SPIR-V`, `VkPipelineCache`, `VirtualAlloc2` UMA placeholders, LRU VRAM residency, `BC1/BC7` throughput, and decoupled `30 Hz -> 60 FPS` pacing), and collect reproducible community hardware benchmarks.
+> This repository contains **zero copyrighted game files, binaries, assets, shaders, or keys**. It is an independent, clean-room systems/graphics engineering laboratory designed to measure hardware readiness, diagnose 60 FPS bottlenecks (`8 GB` VRAM OOM, disabled Resizable BAR, `Wave64 -> Wave32` divergence, `VkPipelineCache` stutter, Windows Pagefile commit exhaustion, stale Vulkan layers), and run reproducible GPU/memory microbenchmarks without needing any game files.
 
 ---
 
-## Why This Exists (The 60 FPS Bottleneck Problem)
-Public testing on PortWatch Lab shows current Xbox Series compatibility layers stalling around `2–21 FPS` (even on high-end GPUs) due to five concrete bottlenecks:
-1. **Shader Compilation Stutter & Wave64 Divergence:** Cold pipeline creation exceeds `16.67 ms` per shader, and RDNA2 Wave64 patterns stall on 32-wide NVIDIA warps (`subgroupSize = 32`).
-2. **VRAM & RAM Exhaustion (`OOM`):** Lack of unified memory (`xmem`) bounds causes `56%–100%` OOM rates on `8 GB` GPUs and `25–53+ GB` RAM spikes.
-3. **Resizable BAR / Staging Overhead:** Systems with ReBAR disabled (`214 MiB` BAR heap) suffer heavy PCIe staging stalls without explicit ring buffers.
-4. **CPU-Side Texture Decoding:** Decoding compressed blocks on CPU easily blows past a `16.67 ms` frame budget and must execute on GPU Async Compute.
-5. **Coupled Simulation Timing:** Fixed `30 Hz` console logic requires decoupled `60/120 FPS` state interpolation to avoid physics drift.
+## Instant Quick Check (No Clone / Zero Dependencies)
+
+Download [`port_preflight.py`](https://github.com/hhhhi804yh7-blip/scarlett-cleanroom-lab/releases/latest/download/port_preflight.py) (or run from repo) using **only Python 3.11+ standard library**:
+
+```powershell
+python -I tools\port_preflight.py --doctor
+```
+
+It checks in ~2 seconds:
+- Physical VRAM vs `HOST_VISIBLE | DEVICE_LOCAL` BAR (`ReBAR` ON/OFF detection — e.g., catching `214 MiB` BAR caps)
+- RAM + **Windows Pagefile / Commit headroom** (catching commit OOM risks before testing `23–53 GB` builds)
+- Vulkan hardware **Subgroup Width** (`32..32` Wave32-only vs `32..64` Wave64-capable)
+- Key 60 FPS Vulkan extensions (`VK_EXT_descriptor_buffer`, `VK_EXT_graphics_pipeline_library`, `VK_EXT_memory_budget`, `VK_KHR_ray_query`)
+- Missing or duplicate implicit **Vulkan Loader Layer JSON** warnings
 
 ---
 
-## Verified Baseline Measurements (`RTX 5050 8GB` + `Ryzen 5 3600X` + `16 GB RAM`)
-Run directly on real Windows 11 + Vulkan `1.4.351` hardware (see full generated output in [`docs/BENCHMARK_RESULTS_RTX5050.md`](docs/BENCHMARK_RESULTS_RTX5050.md) and [`results/rtx5050_baseline.json`](results/rtx5050_baseline.json)):
+## Key Measured Findings (`RTX 5050 8GB` + `Ryzen 5 3600X` + `16 GB RAM`)
 
-- **Hardware Detected:** `NVIDIA GeForce RTX 5050` (`7.73 GiB` VRAM, Driver `617.42`, `subgroupSize = 32`, `ReBAR = False` with `214 MiB` BAR heap).
-- **11 Critical 60 FPS Vulkan Extensions:** All supported (`VK_EXT_descriptor_buffer`, `VK_EXT_descriptor_heap`, `VK_EXT_graphics_pipeline_library`, `VK_EXT_memory_budget`, `VK_EXT_memory_decompression`, `VK_KHR_ray_query`, `VK_NV_ray_tracing_invocation_reorder`, etc.).
-- **Live RDNA2 -> Wave32 SPIR-V 1.3 Execution on RTX 5050:**
-  - Cold `vkCreateComputePipelines` (with empty app `VkPipelineCache`): **`3.19 ms`** (and **`21.74 ms`** on first-ever cold driver compile!)
-  - Warm `vkCreateComputePipelines` (with serialized `VkPipelineCache`): **`0.0139 ms`** (**~230x faster** than empty cache, eliminating shader stutter)
-  - Live `4096`-element GPU dispatch: **`0.1842 ms`** (`max_abs_error = 0.00e+00`)
-- **`VirtualAlloc2` Placeholder Arena (`256 MiB`):** **`0.003 ms`** reserve, **`0` OOM** with 85%-capped LRU VRAM residency (`6,928 MiB` cap, `1,104` cache hits, `109` evictions vs unbounded OOM at step `1215`).
-- **Vectorized CPU `BC1` Decode (`2048x2048` equivalent):** **`89.99 ms`** (`>5x` over `16.67 ms` budget -> proves Async Compute `BCPack` necessity).
+Run directly on Windows 11 + Vulkan `1.4.351` (full logs: [`docs/BENCHMARK_RESULTS_RTX5050.md`](docs/BENCHMARK_RESULTS_RTX5050.md) · [`results/rtx5050_baseline.json`](results/rtx5050_baseline.json)):
+
+- **Pipeline Stutter Proof (`VkPipelineCache`):** Cold `vkCreateComputePipelines` on a `744 B` lifted SPIR-V compute kernel took **`21.74 ms`** on first uncached driver compile (`3.19 ms` driver-cached) vs **`0.0139 ms`** warm (`VkPipelineCache`) — **~230x–1,560x speedup**.
+- **Live GPU Execution:** Lifted RDNA2 `Wave64 -> Wave32` SPIR-V 1.3 kernel executed on live `RTX 5050` in **`0.1842 ms`** (`4096` elements, `max_abs_error = 0.00e+00`).
+- **8 GB VRAM & Virtual UMA (`VirtualAlloc2`):** `256 MiB` `MEM_RESERVE_PLACEHOLDER` reserve took **`0.003 ms`**. Under a `14.4 GiB` streaming stress workload, unbounded allocation hit `8151 MiB` OOM at step `1215`, while an 85%-capped LRU residency policy (`6,928 MiB`) achieved `1,104` cache hits, `109` evictions, and **`0` OOM events**.
+- **Block Texture Decoding (`BC1`):** Vectorized CPU decoding of a `2048x2048` equivalent (`262,144` blocks) took **`89.99 ms`** (`>5x` over a `16.67 ms` 60 FPS budget), proving block decompression (`BCPack`) must execute on GPU Async Compute.
 
 ---
 
-## Quick Start & Run Tests Locally
+## Community GPU Comparison Wall
 
-Requires **Python 3.11+**, `numpy`, and a Vulkan-capable GPU (`Windows 10/11` for `VirtualAlloc2` tests):
+Run `python -I tools\port_preflight.py --doctor` and [submit your GPU row](https://github.com/hhhhi804yh7-blip/scarlett-cleanroom-lab/issues/new?template=submit-gpu-result.yml) (or open a PR)!
+
+| GPU | Driver | VRAM | ReBAR (BAR Heap) | Subgroup | Critical Vulkan Exts (out of 4) | System RAM |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| `NVIDIA GeForce RTX 5050` | `617.42` | `7.73 GiB` | `No (214.0 MiB)` | `32..32` | `4/4` | `15.93 GiB` |
+
+*(Submit yours: `RTX 3060`, `RTX 4070`, `RTX 5070/5080`, `RX 7800 XT`, `RX 9070 XT`, `Intel Arc`!)*
+
+---
+
+## Full Lab & Unit Tests
 
 ```powershell
 git clone https://github.com/hhhhi804yh7-blip/scarlett-cleanroom-lab.git
@@ -43,25 +61,17 @@ $env:PYTHONPATH = "$PWD\src"
 # 1. Run all unit & live Vulkan GPU tests
 python -m unittest discover -s tests -v
 
-# 2. Run zero-dependency standalone preflight check (Python stdlib only, works with -I)
-python -I tools/port_preflight.py
+# 2. Run zero-dependency standalone preflight doctor (Python stdlib only)
+python -I tools/port_preflight.py --doctor
 
-# 3. Run full hardware probe & benchmarks (updates docs/ and results/)
+# 3. Run full hardware probe & benchmarks (requires numpy; updates docs/ and results/)
 python -m scarlett_lab.run_all
 ```
-
-## How the Community Can Help & Test
-Contributors with **AMD RDNA2/3/4**, **NVIDIA RTX 30/40/50**, or **Intel Arc** GPUs can:
-1. Run `python -m scarlett_lab.run_all` and compare `ReBAR` heap sizes, `subgroupSize`, and `cold` vs `warm` `VkPipelineCache` timings across drivers.
-2. Submit clean-room PRs for:
-   - Additional RDNA2 `VOP3A` / `SMEM` / `MUBUF` instruction decoders & `Wave32` lowering passes in `src/scarlett_lab/rdna2_lifter.py`
-   - Full `BC7` mode `0..7` block decoder & Vulkan Compute shader implementation in `src/scarlett_lab/bcpack_bench.py`
-   - `VK_EXT_graphics_pipeline_library` & `VK_EXT_descriptor_buffer` microbenchmarks in `src/scarlett_lab/gpu_probe.py`
 
 ---
 
 ## ملخص عربي سريع
-هذا المستودع مختبر نظيف (**Clean-Room**) خالٍ تماماً من أي ملفات أو أصول محمية، صُمم لقياس جاهزية العتاد وكروت الشاشة (بما فيها كروت `8 GB` مثل `RTX 5050`) وبناء نماذج أولية مفتوحة لحل موانع الـ **60 FPS** (مترجم `RDNA2 -> Wave32 SPIR-V` مع تنفيذ حي على `vulkan-1.dll`، محاكي `xmem` عبر `VirtualAlloc2` وإدارة LRU للـ VRAM، قياس `BC1/BC7`، وفصل التوقيت `30 Hz -> 60 FPS`).
+مختبر وأداة فحص نظيفة (`Clean-Room`) خالية تماماً من أي ملفات أو أصول محمية؛ تقيس جاهزية كرت الشاشة والذاكرة (`VRAM`, `ReBAR`, `Pagefile`, `Subgroup 32/64`)، وتثبت بالأرقام الفعلية أسباب انهيار الفريمات على PC، وتساعد المختبرين والمطورين في تجاوز حاجز الـ **60 FPS** بدون تقطيع.
 
 ## Documentation
 - [How to Contribute & Publish to Port Repos (AR)](docs/HOW_TO_CONTRIBUTE_TO_PORT_REPOS.md)

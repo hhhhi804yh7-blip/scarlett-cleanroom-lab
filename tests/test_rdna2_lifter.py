@@ -1,4 +1,6 @@
+import os
 import struct
+import sys
 import unittest
 
 from scarlett_lab.gpu_probe import VulkanComputeContext
@@ -56,6 +58,7 @@ class TestRdna2Lifter(unittest.TestCase):
             cursor += wc
         self.assertEqual(cursor, len(spv))
 
+    @unittest.skipIf(os.environ.get("SCARLETT_CI_NO_GPU") == "1" or sys.platform != "win32", "Requires Windows + physical Vulkan GPU")
     def test_live_vulkan_gpu_execution(self) -> None:
         decoded = decode_rdna2_words(build_sample_rdna2_fma_like_kernel())
         ssa = lift_rdna2_to_ssa(decoded, name="live_gpu_test", initial_wave_width=64)

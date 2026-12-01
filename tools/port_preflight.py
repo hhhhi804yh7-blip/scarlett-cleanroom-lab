@@ -117,7 +117,7 @@ class _VkMemoryProps2(ctypes.Structure):
     ]
 
 
-def _query_windows_memory() -> dict[str, float]:
+def _query_windows_memory() -> dict[str, Any]:
     k32 = ctypes.WinDLL("kernel32.dll")
     ms = _MEMORYSTATUSEX()
     ms.dwLength = ctypes.sizeof(_MEMORYSTATUSEX)
@@ -125,9 +125,11 @@ def _query_windows_memory() -> dict[str, float]:
     k32.GlobalMemoryStatusEx.restype = c_uint32
     if not k32.GlobalMemoryStatusEx(byref(ms)):
         raise ctypes.WinError()
+    pagefile_bytes = max(0, int(ms.ullTotalPageFile) - int(ms.ullTotalPhys))
     return {
         "total_ram_gib": round(ms.ullTotalPhys / 1024**3, 2),
         "avail_ram_gib": round(ms.ullAvailPhys / 1024**3, 2),
+        "pagefile_gib": round(pagefile_bytes / 1024**3, 2),
         "total_commit_gib": round(ms.ullTotalPageFile / 1024**3, 2),
         "avail_commit_gib": round(ms.ullAvailPageFile / 1024**3, 2),
         "memory_load_pct": int(ms.dwMemoryLoad),
@@ -264,6 +266,30 @@ def _query_nvidia_driver() -> str | None:
     return None
 
 
+def build_doctor_actions(report: dict[str, Any]) -> list[str]:
+    """Generate non-destructive, actionable remediation steps from detected bottlenecks."""
+    actions: list[str] = []
+    mem = report["memory"]
+    if not report["rebar_enabled"]:
+        actions.append(
+            f"[ReBAR] Current BAR is {report['bar_mib']} MiB. Reboot to BIOS/UEFI -> enable 'Above 4G Decoding' + 'Resizable BAR Support' (and disable CSM) if your motherboard/CPU supports it."
+        )
+    if mem["total_ram_gib"] <= 16.5 and mem["total_commit_gib"] < 36.0:
+        actions.append(
+            f"[Pagefile] Total commit is {mem['total_commit_gib']} GiB (RAM {mem['total_ram_gib']} GiB + Pagefile {mem['pagefile_gib']} GiB). Increase Windows custom Pagefile on an SSD (e.g. Initial 16384 MB / Max 32768 MB via sysdm.cpl -> Advanced -> Performance -> Virtual Memory) to prevent 23-53 GB commit OOM."
+        )
+    for w in report["loader_warnings"]:
+        if "Failed to open JSON file" in w:
+            actions.append(f"[Vulkan Layer Missing] Stale implicit layer manifest detected ({w.split('Failed to open JSON file')[-1].strip()}). Reinstall that overlay or inspect HKLM\\SOFTWARE\\Khronos\\Vulkan\\ImplicitLayers.")
+        elif "duplicate" in w.lower():
+            actions.append("[Vulkan Layer Duplicate] Duplicate OBS/overlay Vulkan hook JSON registered (32-bit/64-bit collision). Update OBS Studio or disable unused overlay hooks if startup fails.")
+    if report["subgroup_range"] == [32, 32]:
+        actions.append("[Wave32 Hardware] Your GPU supports 32-wide subgroups only. Prefer Wave32-aware builds or test with LEONIDA_W64_EMULATE=1 when running RDNA2 compute tests.")
+    if not actions:
+        actions.append("[Healthy] No critical host bottlenecks detected for clean-room GPU tests.")
+    return actions
+
+
 def collect_preflight_report() -> dict[str, Any]:
     mem = _query_windows_memory()
     vk = _query_vulkan_basics()
@@ -275,21 +301,23 @@ def collect_preflight_report() -> dict[str, Any]:
 
     if vk["vram_gib"] <= 8.2:
         risks.append(f"8GB-class VRAM ({vk['vram_gib']} GiB): high OOM risk on unbounded builds (e.g. foxhound/ReVIctory).")
-        recommendations.append("Keep RT off initially and ensure >=16 GB Windows pagefile if testing high-VRAM builds.")
+        recommendations.append("Keep RT off initially and ensure >=16-32 GB Windows pagefile headroom.")
     if not vk["rebar_enabled"]:
         risks.append(f"Resizable BAR disabled/capped ({vk['bar_mib']} MiB HOST_VISIBLE|DEVICE_LOCAL BAR).")
         recommendations.append("Enable Resizable BAR / Above 4G Decoding in BIOS if supported, or use a port with explicit staging ring-buffers.")
     if mem["total_ram_gib"] <= 16.5:
-        risks.append(f"16GB-class RAM ({mem['total_ram_gib']} GiB total, {mem['avail_ram_gib']} GiB free): ports consuming 23-53 GB RAM will hit OOM.")
+        risks.append(
+            f"16GB-class RAM ({mem['total_ram_gib']} GiB total, {mem['avail_ram_gib']} GiB free, Pagefile {mem['pagefile_gib']} GiB): ports consuming 23-53 GB RAM will hit OOM."
+        )
         recommendations.append("Close background apps before testing and prefer memory-bounded builds like VIctory-xmem.")
     if sg["subgroup_min"] == 32 and sg["subgroup_max"] == 32:
         risks.append("Wave32-only subgroup hardware (32..32): builds lacking Wave64->Wave32 lowering may stall on NVIDIA.")
         recommendations.append("On NVIDIA, test Wave32-aware builds (mandy, foxhound, Whiplash-NVIDIA) or enable wave64 emulation flags in test suites.")
     if sg["loader_warnings"]:
         risks.append(f"{len(sg['loader_warnings'])} Vulkan loader warning(s) detected (stale overlays/hooks).")
-        recommendations.append("Clean up missing/duplicate implicit Vulkan layer JSON entries in registry if startup crashes occur.")
+        recommendations.append("Run with `--doctor` to inspect exact stale/duplicate Vulkan layer entries.")
 
-    return {
+    report: dict[str, Any] = {
         "os": platform.platform(),
         "gpu_name": vk["gpu_name"],
         "driver_version": driver,
@@ -309,9 +337,22 @@ def collect_preflight_report() -> dict[str, Any]:
         "risks": risks,
         "recommendations": recommendations,
     }
+    report["doctor_actions"] = build_doctor_actions(report)
+    return report
 
 
-def format_markdown_card(report: dict[str, Any]) -> str:
+def format_community_table_row(report: dict[str, Any]) -> str:
+    ext = report["extensions"]
+    smin, smax = report["subgroup_range"]
+    rebar_str = f"Yes ({report['bar_mib']} MiB)" if report["rebar_enabled"] else f"No ({report['bar_mib']} MiB)"
+    ext_ok = sum(1 for v in ext.values() if v)
+    return (
+        f"| `{report['gpu_name']}` | `{report['driver_version'] or 'N/A'}` | `{report['vram_gib']} GiB` | "
+        f"`{rebar_str}` | `{smin}..{smax}` | `{ext_ok}/4` | `{report['memory']['total_ram_gib']} GiB` |"
+    )
+
+
+def format_markdown_card(report: dict[str, Any], include_doctor: bool = False) -> str:
     mem = report["memory"]
     ext = report["extensions"]
     smin, smax = report["subgroup_range"]
@@ -320,7 +361,7 @@ def format_markdown_card(report: dict[str, Any]) -> str:
         f"- **OS:** `{report['os']}`",
         f"- **GPU:** `{report['gpu_name']}` (Driver `{report['driver_version'] or 'N/A'}`, Vulkan `{report['vulkan_api']}`)",
         f"- **VRAM / BAR:** `{report['vram_gib']} GiB` VRAM · `{report['bar_mib']} MiB` BAR (`ReBAR={report['rebar_enabled']}`)",
-        f"- **RAM / Commit:** `{mem['avail_ram_gib']} / {mem['total_ram_gib']} GiB` free RAM · `{mem['avail_commit_gib']} / {mem['total_commit_gib']} GiB` commit",
+        f"- **RAM / Pagefile / Commit:** `{mem['avail_ram_gib']} / {mem['total_ram_gib']} GiB` free RAM · `{mem['pagefile_gib']} GiB` pagefile · `{mem['avail_commit_gib']} / {mem['total_commit_gib']} GiB` commit",
         f"- **Subgroup Range:** `{smin}..{smax}`",
         f"- **Key Extensions:** `descriptor_buffer={ext['descriptor_buffer']}`, `gpl={ext['graphics_pipeline_library']}`, `memory_budget={ext['memory_budget']}`, `ray_query={ext['ray_query']}`",
         "",
@@ -331,12 +372,18 @@ def format_markdown_card(report: dict[str, Any]) -> str:
     lines += ["", "**Recommended Mitigations:**"]
     for rec in report["recommendations"]:
         lines.append(f"- {rec}")
+    if include_doctor:
+        lines += ["", "**Preflight Doctor Actions:**"]
+        for act in report["doctor_actions"]:
+            lines.append(f"- {act}")
+        lines += ["", "**Community Table Row (copy to README / Issue):**", format_community_table_row(report)]
     return "\n".join(lines) + "\n"
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Clean-room Windows/Vulkan port preflight diagnostic")
+    parser = argparse.ArgumentParser(description="Clean-room Windows/Vulkan port preflight diagnostic & doctor")
     parser.add_argument("--json", action="store_true", help="Print JSON output")
+    parser.add_argument("--doctor", action="store_true", help="Include concrete remediation steps and community table row")
     parser.add_argument("--out", type=Path, help="Optional output file path (written UTF-8 with LF line endings)")
     args = parser.parse_args(argv)
 
@@ -345,7 +392,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     report = collect_preflight_report()
-    output_text = (json.dumps(report, indent=2) + "\n") if args.json else format_markdown_card(report)
+    output_text = (json.dumps(report, indent=2) + "\n") if args.json else format_markdown_card(report, include_doctor=args.doctor)
 
     if args.out is not None:
         args.out.parent.mkdir(parents=True, exist_ok=True)
