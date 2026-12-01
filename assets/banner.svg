@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 280" width="1200" height="280" role="img" aria-label="Scarlett Clean-Room Lab Banner">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0d0e1c"/>
+      <stop offset="50%" stop-color="#1a1635"/>
+      <stop offset="100%" stop-color="#2b1438"/>
+    </linearGradient>
+    <linearGradient id="sunset" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ff5c8a"/>
+      <stop offset="50%" stop-color="#ff8a3d"/>
+      <stop offset="100%" stop-color="#ffd166"/>
+    </linearGradient>
+    <linearGradient id="cyanLine" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#00e5ff" stop-opacity="0"/>
+      <stop offset="25%" stop-color="#00e5ff" stop-opacity="0.9"/>
+      <stop offset="75%" stop-color="#ff5c8a" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#ff5c8a" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="glowLeft" cx="0.18" cy="0.3" r="0.45">
+      <stop offset="0%" stop-color="#ff5c8a" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#ff5c8a" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowRight" cx="0.85" cy="0.7" r="0.45">
+      <stop offset="0%" stop-color="#00e5ff" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#00e5ff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="1200" height="280" rx="16" fill="url(#bg)"/>
+  <rect width="1200" height="280" rx="16" fill="url(#glowLeft)"/>
+  <rect width="1200" height="280" rx="16" fill="url(#glowRight)"/>
+
+  <!-- Subtle perspective horizon grid -->
+  <g stroke="#ffffff" stroke-opacity="0.05" stroke-width="1">
+    <line x1="0" y1="210" x2="1200" y2="210"/>
+    <line x1="0" y1="232" x2="1200" y2="232"/>
+    <line x1="0" y1="256" x2="1200" y2="256"/>
+    <line x1="150" y1="210" x2="40" y2="280"/>
+    <line x1="330" y1="210" x2="240" y2="280"/>
+    <line x1="510" y1="210" x2="465" y2="280"/>
+    <line x1="690" y1="210" x2="735" y2="280"/>
+    <line x1="870" y1="210" x2="960" y2="280"/>
+    <line x1="1050" y1="210" x2="1160" y2="280"/>
+  </g>
+
+  <!-- Neon accent bars -->
+  <rect x="70" y="34" width="1060" height="2" fill="url(#cyanLine)"/>
+  <rect x="70" y="246" width="1060" height="2" fill="url(#cyanLine)"/>
+
+  <!-- Clean-room tag pill -->
+  <rect x="448" y="52" width="304" height="26" rx="13" fill="#121428" stroke="#00e5ff" stroke-opacity="0.55" stroke-width="1"/>
+  <text x="600" y="69" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" font-weight="600" letter-spacing="1.6" fill="#00e5ff">RAGE 9 · SCARLETT · CLEAN-ROOM LAB</text>
+
+  <!-- Main Title -->
+  <text x="600" y="132" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="52" font-weight="800" letter-spacing="1.5" fill="url(#sunset)">SCARLETT CLEAN-ROOM LAB</text>
+
+  <!-- Subtitle -->
+  <text x="600" y="168" text-anchor="middle" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="18" font-weight="400" fill="#e2e8f0">Xbox Series X|S (RDNA2 / D3D12.X / xmem) to PC 60 FPS Diagnostics, Shader Lifter &amp; Telemetry</text>
+
+  <!-- Metric pills -->
+  <g font-family="Consolas, ui-monospace, monospace" font-size="12.5" font-weight="600">
+    <rect x="135" y="194" width="210" height="32" rx="8" fill="#14162c" stroke="#ff5c8a" stroke-opacity="0.5"/>
+    <text x="240" y="214" text-anchor="middle" fill="#ffd166">Preflight Doctor (python -I)</text>
+
+    <rect x="365" y="194" width="225" height="32" rx="8" fill="#14162c" stroke="#ff8a3d" stroke-opacity="0.5"/>
+    <text x="477" y="214" text-anchor="middle" fill="#ff8a3d">RDNA2 → Wave32 SPIR-V</text>
+
+    <rect x="610" y="194" width="215" height="32" rx="8" fill="#14162c" stroke="#00e5ff" stroke-opacity="0.5"/>
+    <text x="717" y="214" text-anchor="middle" fill="#00e5ff">xmem UMA &amp; 8 GB LRU</text>
+
+    <rect x="845" y="194" width="220" height="32" rx="8" fill="#14162c" stroke="#a78bfa" stroke-opacity="0.5"/>
+    <text x="955" y="214" text-anchor="middle" fill="#c4b5fd">Live Vulkan 1.4 Bench</text>
+  </g>
+</svg>

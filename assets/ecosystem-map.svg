@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 220" width="1200" height="220" role="img" aria-label="60 FPS Architecture Strip">
+  <defs>
+    <linearGradient id="stripBg" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#111326"/>
+      <stop offset="100%" stop-color="#191632"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="220" rx="12" fill="url(#stripBg)" stroke="#2d2b55" stroke-width="1.5"/>
+  <text x="28" y="34" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="14" font-weight="700" letter-spacing="1" fill="#ff8a3d">60 FPS TARGET PIPELINE (16.67 MS FRAME BUDGET — ZERO GAME FILES)</text>
+
+  <!-- 5 Stage Cards -->
+  <g font-family="Segoe UI, Inter, Arial, sans-serif">
+    <!-- Stage 1 -->
+    <rect x="28" y="54" width="210" height="138" rx="10" fill="#181b34" stroke="#ff5c8a" stroke-opacity="0.65"/>
+    <text x="44" y="80" font-size="13" font-weight="700" fill="#ff5c8a">1. Preflight &amp; Host</text>
+    <text x="44" y="102" font-size="11.5" fill="#cbd5e1">tools/port_preflight.py</text>
+    <text x="44" y="124" font-size="11" fill="#94a3b8">• VRAM &amp; 214 MiB BAR check</text>
+    <text x="44" y="142" font-size="11" fill="#94a3b8">• Pagefile / Commit headroom</text>
+    <text x="44" y="160" font-size="11" fill="#94a3b8">• Subgroup 32..32 &amp; layers</text>
+    <text x="44" y="178" font-size="11" font-weight="600" fill="#ffd166">Stdlib only (python -I)</text>
+
+    <path d="M 244 123 L 260 123" stroke="#ff8a3d" stroke-width="2"/>
+    <polygon points="260,118 268,123 260,128" fill="#ff8a3d"/>
+
+    <!-- Stage 2 -->
+    <rect x="270" y="54" width="210" height="138" rx="10" fill="#181b34" stroke="#ff8a3d" stroke-opacity="0.65"/>
+    <text x="286" y="80" font-size="13" font-weight="700" fill="#ff8a3d">2. Virtual UMA (xmem)</text>
+    <text x="286" y="102" font-size="11.5" fill="#cbd5e1">scarlett_lab/xmem_uma.py</text>
+    <text x="286" y="124" font-size="11" fill="#94a3b8">• VirtualAlloc2 placeholders</text>
+    <text x="286" y="142" font-size="11" fill="#94a3b8">• 85% VRAM LRU residency</text>
+    <text x="286" y="160" font-size="11" fill="#94a3b8">• Avoids PCIe RAM spill</text>
+    <text x="286" y="178" font-size="11" font-weight="600" fill="#ffd166">0 OOM across 14.4 GiB</text>
+
+    <path d="M 486 123 L 502 123" stroke="#ff8a3d" stroke-width="2"/>
+    <polygon points="502,118 510,123 502,128" fill="#ff8a3d"/>
+
+    <!-- Stage 3 -->
+    <rect x="512" y="54" width="210" height="138" rx="10" fill="#181b34" stroke="#ffd166" stroke-opacity="0.65"/>
+    <text x="528" y="80" font-size="13" font-weight="700" fill="#ffd166">3. RDNA2 Shader Lifter</text>
+    <text x="528" y="102" font-size="11.5" fill="#cbd5e1">scarlett_lab/rdna2_lifter.py</text>
+    <text x="528" y="124" font-size="11" fill="#94a3b8">• ISA → SSA IR → SPIR-V 1.3</text>
+    <text x="528" y="142" font-size="11" fill="#94a3b8">• Prune waitcnt &amp; dead ops</text>
+    <text x="528" y="160" font-size="11" fill="#94a3b8">• Wave64 → Wave32 lower</text>
+    <text x="528" y="178" font-size="11" font-weight="600" fill="#00e5ff">54.7 us/shader lift</text>
+
+    <path d="M 728 123 L 744 123" stroke="#00e5ff" stroke-width="2"/>
+    <polygon points="744,118 752,123 744,128" fill="#00e5ff"/>
+
+    <!-- Stage 4 -->
+    <rect x="754" y="54" width="205" height="138" rx="10" fill="#181b34" stroke="#00e5ff" stroke-opacity="0.65"/>
+    <text x="770" y="80" font-size="13" font-weight="700" fill="#00e5ff">4. Live Vulkan 1.4 GPU</text>
+    <text x="770" y="102" font-size="11.5" fill="#cbd5e1">scarlett_lab/gpu_probe.py</text>
+    <text x="770" y="124" font-size="11" fill="#94a3b8">• Cold PSO: 21.74 ms</text>
+    <text x="770" y="142" font-size="11" fill="#94a3b8">• Warm PSO: 0.0139 ms</text>
+    <text x="770" y="160" font-size="11" fill="#94a3b8">• 4096-elem dispatch: 0.18ms</text>
+    <text x="770" y="178" font-size="11" font-weight="600" fill="#34d399">11/11 60 FPS Exts OK</text>
+
+    <path d="M 965 123 L 981 123" stroke="#a78bfa" stroke-width="2"/>
+    <polygon points="981,118 989,123 981,128" fill="#a78bfa"/>
+
+    <!-- Stage 5 -->
+    <rect x="991" y="54" width="182" height="138" rx="10" fill="#181b34" stroke="#a78bfa" stroke-opacity="0.65"/>
+    <text x="1006" y="80" font-size="13" font-weight="700" fill="#c4b5fd">5. Texture &amp; Pacing</text>
+    <text x="1006" y="102" font-size="11.5" fill="#cbd5e1">bcpack &amp; frame_pacing</text>
+    <text x="1006" y="124" font-size="11" fill="#94a3b8">• CPU BC1: 89.99 ms</text>
+    <text x="1006" y="142" font-size="11" fill="#94a3b8">  → needs Async Compute</text>
+    <text x="1006" y="160" font-size="11" fill="#94a3b8">• 30Hz sim → 60 FPS lerp</text>
+    <text x="1006" y="178" font-size="11" font-weight="600" fill="#34d399">0.81 us/frame overhead</text>
+  </g>
+</svg>
