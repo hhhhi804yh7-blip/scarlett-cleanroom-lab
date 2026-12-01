@@ -43,7 +43,10 @@ $env:PYTHONPATH = "$PWD\src"
 # 1. Run all unit & live Vulkan GPU tests
 python -m unittest discover -s tests -v
 
-# 2. Run hardware probe & benchmarks (updates docs/ and results/)
+# 2. Run zero-dependency standalone preflight check (Python stdlib only, works with -I)
+python -I tools/port_preflight.py
+
+# 3. Run full hardware probe & benchmarks (updates docs/ and results/)
 python -m scarlett_lab.run_all
 ```
 
@@ -61,6 +64,7 @@ Contributors with **AMD RDNA2/3/4**, **NVIDIA RTX 30/40/50**, or **Intel Arc** G
 هذا المستودع مختبر نظيف (**Clean-Room**) خالٍ تماماً من أي ملفات أو أصول محمية، صُمم لقياس جاهزية العتاد وكروت الشاشة (بما فيها كروت `8 GB` مثل `RTX 5050`) وبناء نماذج أولية مفتوحة لحل موانع الـ **60 FPS** (مترجم `RDNA2 -> Wave32 SPIR-V` مع تنفيذ حي على `vulkan-1.dll`، محاكي `xmem` عبر `VirtualAlloc2` وإدارة LRU للـ VRAM، قياس `BC1/BC7`، وفصل التوقيت `30 Hz -> 60 FPS`).
 
 ## Documentation
+- [How to Contribute & Publish to Port Repos (AR)](docs/HOW_TO_CONTRIBUTE_TO_PORT_REPOS.md)
 - [60 FPS Architecture Blueprint (AR)](docs/ARCHITECTURE_60FPS_BLUEPRINT.md)
 - [Shader Compiler & Recompiler Research](docs/SHADER_ENGINE_RESEARCH.md)
 - [PortWatch VI Ecosystem Analysis](docs/PORTWATCH_ECOSYSTEM_ANALYSIS.md)
