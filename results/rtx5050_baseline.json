@@ -1,0 +1,116 @@
+{
+  "timestamp_utc": "2026-12-01T21:49:33.687924+00:00",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "python_version": "3.12.10",
+  "system_ram": {
+    "total_phys_bytes": 17099759616,
+    "avail_phys_bytes": 4493524992,
+    "memory_load_pct": 73
+  },
+  "gpu_telemetry": {
+    "device_name": "NVIDIA GeForce RTX 5050",
+    "vendor_id": "0x10de",
+    "device_id": "0x2d83",
+    "vulkan_api_version": "1.4.351",
+    "driver_version_raw": 2588573696,
+    "nvidia_smi_name": "NVIDIA GeForce RTX 5050",
+    "nvidia_vram_mib": 8151,
+    "nvidia_driver": "617.42",
+    "pcie_gen": 3,
+    "pcie_width": 8,
+    "device_local_heap_bytes": 8295284736,
+    "bar_device_host_visible_bytes": 224395264,
+    "rebar_enabled": false,
+    "live_vram_budget_bytes": 7489978368,
+    "live_vram_usage_bytes": 0,
+    "subgroup_size": 32,
+    "min_subgroup_size": 32,
+    "max_subgroup_size": 32,
+    "supported_60fps_extensions": {
+      "VK_EXT_descriptor_buffer": true,
+      "VK_EXT_descriptor_heap": true,
+      "VK_EXT_graphics_pipeline_library": true,
+      "VK_EXT_memory_budget": true,
+      "VK_EXT_memory_decompression": true,
+      "VK_KHR_ray_query": true,
+      "VK_KHR_ray_tracing_pipeline": true,
+      "VK_NV_ray_tracing_invocation_reorder": true,
+      "VK_KHR_synchronization2": true,
+      "VK_KHR_timeline_semaphore": true,
+      "VK_KHR_unified_image_layouts": true
+    },
+    "loader_warnings": [
+      "ERROR: [Loader Message] Code 0 : loader_get_json: Failed to open JSON file C:\\Program Files (x86)\\Epic Games\\Epic Online Services\\managedArtifacts\\98bc04bc842e4906993fd6d6644ffb8d\\EOSOverlayVkLayer-Win64.json",
+      "WARNING: [Loader Message] Code 0 : windows_read_data_files_in_registry: Registry lookup failed to get layer manifest files.",
+      "WARNING: [Loader Message] Code 0 : Removing layer VK_LAYER_WEOBS_HOOK (C:\\ProgramData\\obs-studio-hook\\we-obs-vulkan32.json) because it is a duplicate of VK_LAYER_WEOBS_HOOK (C:\\ProgramData\\obs-studio-hook\\we-obs-vulkan64.json)",
+      "WARNING: [Loader Message] Code 0 : Layer VK_LAYER_WEOBS_HOOK uses API version 1.3 which is older than the application specified API version of 1.4. May cause issues."
+    ],
+    "findings": [
+      "8GB-class VRAM ceiling detected (7.73 GiB); strict LRU VRAM residency cap (<=85%) is mandatory to avoid 56%-100% OOM.",
+      "Resizable BAR is capped/disabled (HOST_VISIBLE|DEVICE_LOCAL BAR heap is only 214.0 MiB); requires explicit staging ring-buffer.",
+      "Hardware subgroup width is locked to 32 (Wave32); RDNA2 Wave64 shaders must be lowered to Wave32 to avoid NVIDIA slow-paths.",
+      "PCIe link is Gen3 x8; minimizes tolerance for PCIe VRAM thrashing.",
+      "Detected 4 Vulkan loader warning(s)/error(s) (stale overlay/hook manifests)."
+    ]
+  },
+  "live_vulkan_spirv_gpu": {
+    "elements": 4096,
+    "pruned_waitcnt": 2,
+    "eliminated_dead_ops": 1,
+    "lowered_wave64_ops": 1,
+    "spirv_bytes": 744,
+    "shader_module_ms": 0.0078,
+    "cold_pipeline_ms": 3.1908,
+    "warm_pipeline_ms": 0.0139,
+    "pipeline_cache_bytes": 7143,
+    "gpu_dispatch_wait_ms": 0.1842,
+    "max_abs_error": 0.0,
+    "gpu_verified": true
+  },
+  "rdna2_lifter_cpu": {
+    "iterations": 2000,
+    "total_ms": 109.471,
+    "per_shader_us": 54.736,
+    "projected_seq_26500_lifter_ms": 1450.49,
+    "pruned_waitcnt": 2,
+    "eliminated_dead_ops": 1,
+    "lowered_wave64_ops": 1,
+    "spirv_words": 184,
+    "spirv_bytes": 736
+  },
+  "xmem_virtual_uma": {
+    "reserve_mb": 256,
+    "chunk_kb": 256,
+    "cycles": 256,
+    "naive_alloc_free_ms": 1.674,
+    "uma_placeholder_reserve_ms": 0.003,
+    "uma_split_commit_ms": 2.161,
+    "effective_committed_mb": 64.0
+  },
+  "vram_8gb_residency_sim": {
+    "physical_vram_mib": 8151,
+    "naive_final_used_mib": 9535,
+    "naive_oom_step": 1215,
+    "lru_budget_mib": 6928,
+    "lru_peak_used_mib": 6928,
+    "lru_evictions": 109,
+    "lru_cache_hits": 1104,
+    "lru_oom_events": 0
+  },
+  "bc1_cpu_throughput": {
+    "blocks_decoded": 262144,
+    "packed_mib": 2.0,
+    "decoded_rgba_mib": 16.0,
+    "cpu_vectorized_ms": 89.985,
+    "decoded_throughput_mib_s": 177.81,
+    "exceeds_16_67ms_budget_on_cpu": true
+  },
+  "frame_pacing_60fps": {
+    "render_frames": 600,
+    "physics_ticks_30hz": 300,
+    "final_sim_time_s": 10.0,
+    "strictly_increasing_60fps_motion": true,
+    "cpu_interpolation_overhead_total_ms": 0.4838,
+    "cpu_overhead_per_frame_us": 0.806
+  }
+}
